@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "noise-drdo"
+version = "0.1.0"
+description = "Causal hybrid AI/ML adaptive noise cancellation for defence communication"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.26.0,<3.0.0",
+    "scipy>=1.11.0,<2.0.0",
+    "torch>=2.2.0,<3.0.0",
+    "torchaudio>=2.2.0,<3.0.0",
+    "pyyaml>=6.0.1,<7.0.0",
+    "soundfile>=0.12.1,<1.0.0",
+    "tqdm>=4.66.0,<5.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0,<9.0.0",
+    "ruff>=0.4.0,<1.0.0",
+]
+metrics = [
+    "pystoi>=0.4.1,<1.0.0",
+    "pesq>=0.0.4,<1.0.0",
+]
+edge = [
+    "onnx>=1.16.0,<2.0.0",
+    "onnxruntime>=1.18.0,<2.0.0",
+]
+demo = [
+    "sounddevice>=0.4.6,<1.0.0",
+    "gradio>=4.0.0,<6.0.0",
+    "matplotlib>=3.8.0,<4.0.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+

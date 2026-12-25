@@ -1,0 +1,24 @@
+# Global defaults for NOISE DRDO
+seed: 42
+
+audio:
+  sample_rate: 16000
+  channels: 1
+
+stft:
+  win_length: 320      # 20 ms at 16 kHz
+  hop_length: 160      # 10 ms at 16 kHz
+  n_fft: 512           # 257 frequency bins
+  window: hann
+  center: false        # strict causality: no future look-ahead padding
+
+features:
+  use_real_imag: true
+  use_log_mag: false
+  use_noise_tracker: true
+
+pipeline:
+  use_impulse_handler: false   # evaluated in Phase 4
+  use_nlms: false              # enabled only if ablations show gain
+  post_istft_dsp: true         # iSTFT/OLA -> impulse handler -> NLMS
+

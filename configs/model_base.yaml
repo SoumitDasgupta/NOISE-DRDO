@@ -1,0 +1,15 @@
+# Base model config (< 2M parameters) for real training
+model:
+  name: causal_hybrid_dccrn_base
+  in_channels: 2               # real, imag (plus optional log-mag / noise tracker)
+  encoder_channels: [32, 64, 96, 128]
+  gru_hidden: 192
+  gru_layers: 2
+  subband_splits_hz:
+    low: [0, 1000]
+    mid: [1000, 4000]
+    high: [4000, 8000]
+  use_subband: true
+  mask_floor_db: -30.0
+  max_params: 2000000
+

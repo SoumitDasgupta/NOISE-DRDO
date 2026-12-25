@@ -1,0 +1,15 @@
+# Tiny model config for fast unit tests and sanity checks
+model:
+  name: causal_hybrid_dccrn_tiny
+  in_channels: 2               # real, imag (plus optional log-mag / noise tracker)
+  encoder_channels: [16, 32, 32]
+  gru_hidden: 64
+  gru_layers: 1
+  subband_splits_hz:
+    low: [0, 1000]
+    mid: [1000, 4000]
+    high: [4000, 8000]
+  use_subband: true
+  mask_floor_db: -30.0
+  max_params: 2000000
+

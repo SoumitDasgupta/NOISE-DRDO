@@ -1,0 +1,23 @@
+# Dataset & mixing configuration (no audio downloaded without confirmation)
+data:
+  sample_rate: 16000
+  utterance_sec: [3.0, 6.0]
+  segment_sec: 4.0
+  snr_db_range: [-5.0, 20.0]
+  hard_snr_db_range: [-10.0, -5.0]
+  splits:
+    train: 0.80
+    val: 0.10
+    test: 0.10
+  unseen_noise_classes: ["siren", "artillery"]
+  taxonomy:
+    stationary: ["engine", "wind", "vehicle", "drilling"]
+    non_stationary: ["helicopter", "siren", "drone", "airplane"]
+    impulsive: ["gunshot", "artillery", "explosion", "fireworks"]
+  augmentation:
+    two_noise_prob: 0.3
+    reverb_prob: 0.3
+    clipping_prob: 0.1
+    sim_reference_channel: true
+    ref_speech_leakage_db: [-25.0, -15.0]
+

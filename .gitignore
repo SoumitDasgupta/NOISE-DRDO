@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+dist/
+build/
+
+# Audio & datasets (never commit audio to git)
+*.wav
+*.flac
+*.mp3
+*.ogg
+data/raw/
+data/processed/
+data/mixtures/
+
+# Checkpoints, logs, exports
+checkpoints/
+runs/
+outputs/
+*.onnx
+*.trt
+*.engine
+*.pth
+*.pt
+

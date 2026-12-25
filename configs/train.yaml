@@ -1,0 +1,21 @@
+# Training configuration
+train:
+  optimizer: adamw
+  lr: 1.0e-3
+  scheduler: cosine
+  batch_size: 16
+  segment_sec: 4.0
+  epochs: 80
+  early_stopping_patience: 10
+  grad_clip_norm: 5.0
+  amp_fp16: true               # used automatically when CUDA is available
+  checkpoint_dir: checkpoints
+  log_dir: runs
+
+loss:
+  si_snr_weight: 1.0
+  compressed_complex_l1_weight: 0.5
+  compression_power: 0.3
+  mr_stft_weight: 0.5
+  perceptual_freq_weight: 0.1
+

@@ -1,0 +1,20 @@
+# Evaluation & target thresholds
+eval:
+  targets:
+    snr_improvement_db: 15.0
+    stoi: 0.85
+    pesq_wb: 2.5
+    max_latency_ms: 20.0
+    max_rtf: 1.0
+  snr_bins_db: [-10, -5, 0, 5, 10, 15, 20]
+  methods:
+    - noisy
+    - bandpass_300_3400
+    - spectral_subtraction
+    - wiener
+    - lms
+    - nlms
+    - model
+    - model_impulse
+    - model_impulse_nlms
+
