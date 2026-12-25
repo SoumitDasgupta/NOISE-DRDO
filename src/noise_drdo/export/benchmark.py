@@ -53,3 +53,4 @@ def benchmark_onnx(
         "rtf": round(mean_ms / hop_ms, 4),
         "peak_mem_mb": round(peak_bytes / (1024 * 1024), 3),
     }
+

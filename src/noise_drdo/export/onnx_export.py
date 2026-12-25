@@ -62,3 +62,4 @@ def quantize_onnx_int8(onnx_path: Path, out_path: Path) -> Path:
         weight_type=QuantType.QInt8,
     )
     return out_path
+
