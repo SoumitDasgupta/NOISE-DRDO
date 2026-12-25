@@ -64,3 +64,4 @@ class VadGatedNLMS:
             end = min(start + block_size, n)
             out[start:end] = self.process_block(primary[start:end], reference[start:end])
         return out
+

@@ -63,3 +63,4 @@ class ImpulseHandler:
             out[start:end] = y_f
             flags.append(flag)
         return out, flags
+
