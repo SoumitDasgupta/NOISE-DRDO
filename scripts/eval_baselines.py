@@ -21,6 +21,7 @@ def main() -> None:
     parser.add_argument("--limit", type=int, default=10, help="Max utterances to evaluate.")
     parser.add_argument("--out-csv", type=Path, default=Path("outputs/baselines_eval.csv"))
     parser.add_argument("--out-md", type=Path, default=Path("outputs/baselines_eval.md"))
+    parser.add_argument("--no-pesq", action="store_true", help="Skip PESQ-WB computation.")
     args = parser.parse_args()
 
     rows = read_manifest(args.manifest)[: args.limit]
@@ -49,7 +50,13 @@ def main() -> None:
         "nlms": lambda x, ref: nlms_filter(x, ref if ref is not None else np.zeros_like(x)),
     }
 
-    evaluate_methods(samples, methods, out_csv=args.out_csv, out_md=args.out_md)
+    evaluate_methods(
+        samples,
+        methods,
+        out_csv=args.out_csv,
+        out_md=args.out_md,
+        compute_pesq=not args.no_pesq,
+    )
     print(f"Saved baseline evaluation to {args.out_csv} and {args.out_md}")
 
 

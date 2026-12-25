@@ -65,6 +65,7 @@ def train_model(
         scheduler.load_state_dict(ckpt["scheduler"])
         start_epoch = int(ckpt["epoch"]) + 1
         best_val_sisnr = float(ckpt.get("best_val_sisnr", float("-inf")))
+        no_improve = int(ckpt.get("no_improve", 0))
 
     writer = None
     try:
@@ -79,6 +80,9 @@ def train_model(
     git_sha = _git_hash()
 
     for epoch in range(start_epoch, epochs):
+        if hasattr(train_loader.dataset, "set_epoch"):
+            train_loader.dataset.set_epoch(epoch)
+
         model.train()
         train_loss_sum = 0.0
         n_batches = 0
@@ -108,9 +112,11 @@ def train_model(
         avg_train_loss = train_loss_sum / max(1, n_batches)
 
         val_sisnr = -avg_train_loss
+        noisy_sisnr = 0.0
         if val_loader is not None:
             model.eval()
             val_sisnr_sum = 0.0
+            noisy_sisnr_sum = 0.0
             v_batches = 0
             with torch.no_grad():
                 for batch in val_loader:
@@ -120,19 +126,30 @@ def train_model(
                     est_ri, _ = model(noisy_ri)
                     est_wav = stft.inverse(est_ri, length=noisy.shape[-1])
                     val_sisnr_sum += float(-si_snr_loss(est_wav, clean).item())
+                    noisy_sisnr_sum += float(-si_snr_loss(noisy, clean).item())
                     v_batches += 1
             val_sisnr = val_sisnr_sum / max(1, v_batches)
+            noisy_sisnr = noisy_sisnr_sum / max(1, v_batches)
+
+        sisnr_imp = val_sisnr - noisy_sisnr
+        print(
+            f"Epoch {epoch:03d} | loss={avg_train_loss:.4f} | "
+            f"noisy_sisnr={noisy_sisnr:.2f} dB | val_sisnr={val_sisnr:.2f} dB | "
+            f"imp={sisnr_imp:+.2f} dB"
+        )
 
         if writer is not None:
             writer.add_scalar("loss/train", avg_train_loss, epoch)
+            writer.add_scalar("metrics/noisy_sisnr_db", noisy_sisnr, epoch)
             writer.add_scalar("metrics/val_sisnr_db", val_sisnr, epoch)
+            writer.add_scalar("metrics/val_sisnr_imp_db", sisnr_imp, epoch)
 
         write_header = not log_csv.exists()
         with log_csv.open("a", newline="", encoding="utf-8") as fh:
             w = csv.writer(fh)
             if write_header:
-                w.writerow(["epoch", "seed", "git_hash", "train_loss", "val_sisnr_db"])
-            w.writerow([epoch, seed, git_sha, round(avg_train_loss, 5), round(val_sisnr, 4)])
+                w.writerow(["epoch", "seed", "git_hash", "train_loss", "noisy_sisnr_db", "val_sisnr_db", "sisnr_imp_db"])
+            w.writerow([epoch, seed, git_sha, round(avg_train_loss, 5), round(noisy_sisnr, 4), round(val_sisnr, 4), round(sisnr_imp, 4)])
 
         if val_sisnr > best_val_sisnr:
             best_val_sisnr = val_sisnr
@@ -144,13 +161,26 @@ def train_model(
                     "optimizer": optimizer.state_dict(),
                     "scheduler": scheduler.state_dict(),
                     "best_val_sisnr": best_val_sisnr,
+                    "no_improve": no_improve,
                 },
                 checkpoint_dir / "best.pt",
             )
         else:
             no_improve += 1
-            if no_improve >= patience:
-                break
+
+        torch.save(
+            {
+                "epoch": epoch,
+                "model": model.state_dict(),
+                "optimizer": optimizer.state_dict(),
+                "scheduler": scheduler.state_dict(),
+                "best_val_sisnr": best_val_sisnr,
+                "no_improve": no_improve,
+            },
+            checkpoint_dir / "last.pt",
+        )
+        if no_improve >= patience:
+            break
 
     if writer is not None:
         writer.close()

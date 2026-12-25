@@ -7,6 +7,8 @@ from typing import Optional
 
 import numpy as np
 import soundfile as sf
+import yaml
+from scipy.signal import get_window
 
 from noise_drdo.dsp.impulse.handler import ImpulseHandler
 from noise_drdo.dsp.nlms.vad_nlms import VadGatedNLMS
@@ -50,17 +52,26 @@ class StreamingPipeline:
         win_length: int = 320,
         hop_length: int = 160,
         n_fft: int = 512,
-        gru_layers: int = 1,
-        gru_hidden: int = 64,
+        gru_layers: Optional[int] = None,
+        gru_hidden: Optional[int] = None,
+        model_config: Optional[Path] = None,
     ) -> None:
         self.sample_rate = sample_rate
         self.win_length = win_length
         self.hop_length = hop_length
         self.n_fft = n_fft
 
+        if model_config is not None and model_config.exists():
+            m_cfg = yaml.safe_load(model_config.read_text(encoding="utf-8"))["model"]
+            gru_layers = gru_layers or int(m_cfg["gru_layers"])
+            gru_hidden = gru_hidden or int(m_cfg["gru_hidden"])
+        gru_layers = gru_layers or 1
+        gru_hidden = gru_hidden or 64
+
         self.in_buf = np.zeros(win_length, dtype=np.float32)
         self.ola_buf = np.zeros(win_length, dtype=np.float32)
-        self.window = np.hanning(win_length).astype(np.float32)
+        # Periodic Hann window matching torch.hann_window(win_length)
+        self.window = get_window("hann", win_length, fftbins=True).astype(np.float32)
 
         self.sess = None
         self.state = np.zeros((gru_layers, 1, gru_hidden), dtype=np.float32)
@@ -139,3 +150,4 @@ def process_file(
     out_wav.parent.mkdir(parents=True, exist_ok=True)
     sf.write(out_wav, out, sr)
     return out_wav
+

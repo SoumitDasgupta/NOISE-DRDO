@@ -89,6 +89,8 @@ def mix_utterance(
     clipping_prob: float = 0.1,
     sample_rate: int = 16000,
     sim_reference: bool = True,
+    gain_db_range: tuple[float, float] = (-6.0, 6.0),
+    rms_normalize: bool = True,
 ) -> dict[str, np.ndarray]:
     """Create a noisy/clean pair (and optional simulated reference channel) at target SNR."""
     target_len = len(clean)
@@ -120,6 +122,22 @@ def mix_utterance(
         peak = float(np.max(np.abs(noisy)) + 1e-8)
         thresh = float(rng.uniform(0.7, 0.95)) * peak
         noisy = np.clip(noisy, -thresh, thresh)
+
+    # Random gain augmentation
+    if gain_db_range is not None:
+        gain = 10.0 ** (float(rng.uniform(*gain_db_range)) / 20.0)
+        noisy = noisy * gain
+        clean_proc = clean_proc * gain
+        scaled_noise = scaled_noise * gain
+
+    # RMS-normalise noisy input and scale clean/noise identically
+    if rms_normalize:
+        noisy_rms = rms(noisy)
+        if noisy_rms > 1e-6:
+            norm_scale = 0.1 / noisy_rms
+            noisy = noisy * norm_scale
+            clean_proc = clean_proc * norm_scale
+            scaled_noise = scaled_noise * norm_scale
 
     # Peak-normalize jointly so neither clean nor noisy clips > 0.99
     joint_peak = max(float(np.max(np.abs(noisy))), float(np.max(np.abs(clean_proc))), 1e-8)

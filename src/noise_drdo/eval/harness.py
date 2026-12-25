@@ -72,8 +72,11 @@ def evaluate_methods(
             if compute_pesq:
                 try:
                     pesq_val = compute_pesq_wb(clean, est, sample_rate=sample_rate)
-                except Exception:
-                    pesq_val = float("nan")
+                except Exception as exc:
+                    raise RuntimeError(
+                        f"PESQ-WB computation failed for method={m_name}. "
+                        "Install 'pesq' or pass --no-pesq to skip."
+                    ) from exc
 
             per_utt_rows.append(
                 {

@@ -4,6 +4,9 @@ train:
   lr: 1.0e-3
   scheduler: cosine
   batch_size: 16
+  samples_per_epoch: 5000
+  num_workers: 4
+  pin_memory: true
   segment_sec: 4.0
   epochs: 80
   early_stopping_patience: 10

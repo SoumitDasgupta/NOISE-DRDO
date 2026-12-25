@@ -60,6 +60,8 @@ class OnTheFlyMixDataset(Dataset):
         reverb_prob: float = 0.3,
         clipping_prob: float = 0.1,
         sim_reference: bool = True,
+        gain_db_range: tuple[float, float] = (-6.0, 6.0),
+        rms_normalize: bool = True,
         seed: int = 42,
         length: Optional[int] = None,
         transform: Optional[Callable[[dict[str, torch.Tensor]], dict[str, torch.Tensor]]] = None,
@@ -75,16 +77,24 @@ class OnTheFlyMixDataset(Dataset):
         self.reverb_prob = reverb_prob
         self.clipping_prob = clipping_prob
         self.sim_reference = sim_reference
+        self.gain_db_range = gain_db_range
+        self.rms_normalize = rms_normalize
         self.seed = seed
+        self.epoch = 0
         self._length = length if length is not None else len(self.speech_items)
         self.transform = transform
+
+    def set_epoch(self, epoch: int) -> None:
+        """Update epoch counter so training mixtures change every epoch."""
+        self.epoch = int(epoch)
 
     def __len__(self) -> int:
         return self._length
 
     def __getitem__(self, idx: int) -> dict[str, torch.Tensor | str | float]:
-        rng = np.random.default_rng(self.seed + idx)
-        sp_item = self.speech_items[idx % len(self.speech_items)]
+        rng = np.random.default_rng(self.seed + self.epoch * 1_000_003 + idx)
+        sp_idx = int(rng.integers(0, len(self.speech_items))) if self.epoch > 0 else (idx % len(self.speech_items))
+        sp_item = self.speech_items[sp_idx]
         n_idx = int(rng.integers(0, len(self.noise_items)))
         n_item = self.noise_items[n_idx]
 
@@ -109,6 +119,8 @@ class OnTheFlyMixDataset(Dataset):
             clipping_prob=self.clipping_prob,
             sample_rate=self.sample_rate,
             sim_reference=self.sim_reference,
+            gain_db_range=self.gain_db_range,
+            rms_normalize=self.rms_normalize,
         )
 
         sample: dict[str, torch.Tensor | str | float] = {

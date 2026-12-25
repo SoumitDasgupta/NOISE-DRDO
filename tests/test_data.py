@@ -112,3 +112,52 @@ def test_on_the_fly_dataset() -> None:
     assert item["noisy"].shape == (64000,)
     assert item["clean"].shape == (64000,)
     assert item["reference"].shape == (64000,)
+
+
+def test_epoch_seeding_train_changes_val_fixed() -> None:
+    rng = np.random.default_rng(7)
+    speech = [SpeechItem(speaker_id=f"s{i}", audio=rng.standard_normal(16000 * 4).astype(np.float32)) for i in range(4)]
+    noise = [NoiseItem(clip_id=f"n{i}", noise_class="engine", audio=rng.standard_normal(16000 * 2).astype(np.float32)) for i in range(4)]
+
+    train_ds = OnTheFlyMixDataset(speech, noise, segment_sec=4.0, length=4, seed=42)
+    train_ds.set_epoch(0)
+    ep0 = train_ds[0]["noisy"].numpy()
+    train_ds.set_epoch(1)
+    ep1 = train_ds[0]["noisy"].numpy()
+    assert not np.allclose(ep0, ep1), "Training batches must differ between epochs"
+
+    val_ds = OnTheFlyMixDataset(speech, noise, segment_sec=4.0, length=4, seed=142)
+    v0 = val_ds[0]["noisy"].numpy()
+    v1 = val_ds[0]["noisy"].numpy()
+    np.testing.assert_allclose(v0, v1)
+
+
+def test_build_manifest_no_leakage_on_synthetic_raw(tmp_path: Path) -> None:
+    import csv
+    import soundfile as sf
+    from scripts.build_manifest import build_manifests
+
+    raw = tmp_path / "raw"
+    # Synthetic LibriSpeech (4 speakers)
+    for spk in ["101", "102", "103", "104"]:
+        p = raw / "LibriSpeech" / "train-clean-100" / spk / "001" / f"{spk}-001.flac"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        sf.write(p, np.zeros(1600, dtype=np.float32), 16000)
+
+    # Synthetic UrbanSound8K (folds 1, 9, 10)
+    us_meta = raw / "UrbanSound8K" / "metadata" / "UrbanSound8K.csv"
+    us_meta.parent.mkdir(parents=True, exist_ok=True)
+    with us_meta.open("w", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh)
+        w.writerow(["slice_file_name", "fold", "class"])
+        w.writerow(["a.wav", "1", "gun_shot"])
+        w.writerow(["b.wav", "9", "engine_idling"])
+        w.writerow(["c.wav", "10", "siren"])
+
+    out_dir = tmp_path / "manifests"
+    speech_rows, noise_rows = build_manifests(raw_dir=raw, out_dir=out_dir, seed=42)
+    assert len(speech_rows) == 4
+    assert len(noise_rows) == 3
+    assert any(r.split == "unseen_test" and r.noise_class == "siren" for r in noise_rows)
+    check_no_leakage(speech_rows)
+    check_no_leakage(noise_rows)
